@@ -113,6 +113,18 @@ on/off.
   (`ui_font_language`, `wrapped_cursor_navigation`, `image_cache_and_decode`,
   `link_opening`, `plantuml_parser`).
 
+## Middle-click autoscroll (upstream v4.1.3)
+
+- Upstream v4.1.3 added middle-click autoscroll (#331). Its press returns from
+  `WM_MBUTTONDOWN` before the click path that commits a composition, so a
+  syllable stayed composing while the view moved under it. `autoScrollStart`
+  now commits it first, only when autoscroll really starts.
+  `ime_composition` gained "middle-click autoscroll commits the composition":
+  a 400-line source, a syllable composing at the caret, a middle press on the
+  text starts autoscroll and the syllable is committed once, in place, as one
+  undoable edit.
+- Not checked: the Microsoft IME typed by hand followed by a middle click.
+
 ## Limitations
 
 - Not yet built or tested with MSVC.
