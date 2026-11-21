@@ -1,6 +1,7 @@
 // Middle-click autoscroll (#331). See autoscroll.h.
 #include "autoscroll.h"
 
+#include "ime.h"
 #include "input.h"
 #include "touch.h"
 #include "ui_paint.h"
@@ -67,6 +68,9 @@ bool autoScrollStart(App& app, HWND hwnd, POINT pt, double ms) {
     touchScrollRange(app, target, list, maxX, maxY);
     // Nowhere to go: the click is left to whatever else wants it
     if (maxX <= 0.0f && maxY <= 0.0f) return false;
+    // A middle click is a click: a composing IME syllable is committed
+    // where it was typed before the view starts to move under it
+    imeCommitPending(app);
     touchStopFling(app, hwnd);
     a = {};
     a.active = a.held = true;

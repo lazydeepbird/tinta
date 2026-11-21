@@ -6,6 +6,7 @@
 // layout. It is NOT a substitute for typing with the Microsoft Korean IME; see
 // tinta-codex-kit/MANUAL_TESTS.ko.md for that.
 
+#include "autoscroll.h"
 #include "d2d_init.h"
 #include "editor.h"
 #include "file_utils.h"
@@ -577,6 +578,38 @@ void otherInputTargets(App& app) {
     check(imeOwnsInput(app), "ownership returns with the source editor");
 }
 
+size_t occurrences(const std::wstring& haystack, const std::wstring& needle);
+
+void middleClickAutoscroll(App& app) {
+    beginCase("middle-click autoscroll commits the composition");
+    // A source long enough to scroll, so the middle press starts autoscroll
+    std::wstring text;
+    for (int i = 0; i < 400; i++) {
+        text += L"line " + std::to_wstring(i);
+        text.push_back(wchar_t(10));
+    }
+    reset(app, text, 5);
+    editorReparse(app);
+    FakeIme ime;
+    imeStartComposition(app, ime);
+    send(app, ime, COMP, L"\uD55C");
+    check(app.ime.active, "composing \uD55C before the middle press");
+    // The scroll range autoscroll asks for is measured when the text paints
+    app.renderTarget->BeginDraw();
+    renderEditor(app, editorPaneWidth(app));
+    check(SUCCEEDED(app.renderTarget->EndDraw()), "the source paints with the composition");
+    const LONG x = (LONG)(editRailWidth(app) + 40.0f);
+    const POINT at{x, (LONG)(app.height / 2)};
+    const bool started = autoScrollStart(app, app.hwnd, at, 1000.0);
+    check(started && autoScrollActive(app), "a middle press on the source's text starts autoscroll");
+    check(!app.ime.active, "the composition is committed when autoscroll starts");
+    check(occurrences(app.editorText, L"\uD55C") == 1 && app.editorText.compare(0, 6, L"line \uD55C") == 0,
+          "\uD55C stays once, where it was typed");
+    check(app.undoStack.size() == 1, "committed as one undoable edit");
+    autoScrollStop(app, app.hwnd);
+    check(!autoScrollActive(app), "autoscroll stopped");
+}
+
 void windowMessageRouting(App& app) {
     beginCase("WM_IME_* message routing");
     FakeIme ime;
@@ -1048,6 +1081,7 @@ int main() {
     keyPolicy(app);
     otherInputTargets(app);
     windowMessageRouting(app);
+    middleClickAutoscroll(app);
     surrogateSafety(app);
     extraCarets(app);
     liveComposition(app, dir);
