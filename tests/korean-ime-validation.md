@@ -125,8 +125,22 @@ on/off.
   undoable edit.
 - Not checked: the Microsoft IME typed by hand followed by a middle click.
 
+## Touch hold and MSVC (upstream v4.3.0)
+
+- A finger held on a word selects it without going through the click path, so
+  a syllable stayed composing while the selection moved away from it.
+  `touchHold` now commits it first. `ime_composition` gained "a held finger
+  commits the composition"; without the fix its two commit checks fail.
+- First MSVC build of these changes: VS Build Tools 2022 (cl 14.44), Release
+  x64 with the settings of `.github/workflows/build.yml`, plus `/utf-8`. A
+  Korean Windows (code page 949) misreads the BOM-less UTF-8 sources without
+  it, and `src/d2d_init.cpp` does not compile.
+- MSVC Release: 96/98 pass, `ime_composition` among them. The other two are
+  `ui_font_language` and `wrapped_cursor_navigation`; an unpatched v4.3.0
+  built the same way fails both with the same 26 messages on this PC.
+- Not checked: the Microsoft IME typed by hand, and a real touch screen.
+
 ## Limitations
 
-- Not yet built or tested with MSVC.
 - Japanese and Chinese IMEs were not typed with by hand; they go through the
   same messages.

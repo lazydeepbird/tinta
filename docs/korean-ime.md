@@ -55,7 +55,7 @@ while the editor owns input, and is re-sent when the target kind changes.
 ## Commit points
 
 `imeCommitPending()` runs before anything reads or replaces the buffer: save,
-tab switch, mouse press, context menu, focus loss (which covers minimizing),
+tab switch, mouse press, a finger held to select, context menu, focus loss (which covers minimizing),
 close, leaving edit mode, an external-change prompt, a reload from disk, and
 any non-modifier key. The file watch does not reload a clean buffer under an
 open composition (the spliced syllable does not mark it dirty); it waits, and

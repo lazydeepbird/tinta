@@ -20,6 +20,7 @@
 #include "search.h"
 #include "settings.h"
 #include "tabs.h"
+#include "touch.h"
 #include "utils.h"
 
 #include <cmath>
@@ -610,6 +611,34 @@ void middleClickAutoscroll(App& app) {
     check(!autoScrollActive(app), "autoscroll stopped");
 }
 
+void touchHoldSelection(App& app) {
+    beginCase("a held finger commits the composition");
+    reset(app, L"alpha beta gamma", 5);
+    editorReparse(app);
+    FakeIme ime;
+    imeStartComposition(app, ime);
+    send(app, ime, COMP, L"\uD55C");
+    check(app.ime.active, "composing \uD55C before the finger lands");
+    app.renderTarget->BeginDraw();
+    renderEditor(app, editorPaneWidth(app));
+    check(SUCCEEDED(app.renderTarget->EndDraw()), "the source paints with the composition");
+    const std::wstring composed = L"alpha\uD55C beta gamma";
+    check(app.editorText == composed, "the syllable is shown in the text");
+    D2D1_POINT_2F word{};
+    check(editorPointForPos(app, composed.find(L"gamma") + 1, word), "the far word has a position");
+    const POINT at{(LONG)word.x + 1, (LONG)(word.y + editorLineHeightPx(app) / 2)};
+    check(touchDown(app, app.hwnd, 7, at, 5000.0), "the finger is taken");
+    touchHold(app, app.hwnd);
+    check(!app.ime.active, "the composition is committed when the hold selects");
+    check(app.editorText == composed, "\uD55C stays once, where it was typed");
+    check(app.undoStack.size() == 1, "committed as one undoable edit");
+    check(app.editorHasSelection && app.editorText.substr(app.editorSelStart,
+              app.editorSelEnd - app.editorSelStart) == L"gamma",
+          "the held word is selected");
+    touchUp(app, app.hwnd, 7, at, 5600.0, true);
+    touchCancel(app, app.hwnd);
+}
+
 void windowMessageRouting(App& app) {
     beginCase("WM_IME_* message routing");
     FakeIme ime;
@@ -1082,6 +1111,7 @@ int main() {
     otherInputTargets(app);
     windowMessageRouting(app);
     middleClickAutoscroll(app);
+    touchHoldSelection(app);
     surrogateSafety(app);
     extraCarets(app);
     liveComposition(app, dir);

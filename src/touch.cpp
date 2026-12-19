@@ -11,6 +11,7 @@
 #include "editor.h"
 #include "editrail.h"
 #include "frontmatter_ui.h"
+#include "ime.h"
 #include "input.h"
 #include "live_editor.h"
 #include "overlays.h"
@@ -750,6 +751,9 @@ void touchHold(App& app, HWND hwnd) {
     if (!t.active || t.phase != Phase::Pending || t.multi || t.braking) return;
     if (!holds(t.target) || t.sheetControl) return;
     if (!sameContext(app)) { touchCancel(app, hwnd); return; }
+    // A hold moves the selection without a click: a composing IME syllable
+    // is committed where it was typed first
+    imeCommitPending(app);
     resetTap(app);
     t.phase = Phase::Holding;
     t.handles = t.target;
